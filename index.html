@@ -855,8 +855,8 @@
     if (!isFinite(size) || size < 120) size = 240;
     size = Math.max(140, Math.min(size, 760));
     var pad = Math.max(3, Math.round(size * 0.014));
-    var cell = (size - pad * 2) / COLS;
-    var boardH = pad * 2 + cell * ROWS;
+    var cell = (size - pad * 2 - 2) / COLS;              /* 2 = 좌우 1px 테두리 */
+    var boardH = pad * 2 + cell * ROWS + 2;              /* 위아래 1px 테두리 포함 */
     boardEl.style.setProperty('--board', size + 'px');
     boardEl.style.setProperty('--boardh', boardH.toFixed(2) + 'px');
     boardEl.style.setProperty('--bpad', pad + 'px');
