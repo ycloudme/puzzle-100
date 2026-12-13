@@ -1112,6 +1112,7 @@
     buildTrayPieces();
     hintline.classList.remove('gone');
     overlay.hidden = true;
+    stopConfetti();
     timeEl.textContent = '00:00';
     updateGuideBtn();
     updateSoundBtn();
@@ -1490,6 +1491,13 @@
     cv.width = Math.floor(window.innerWidth * dpr);
     cv.height = Math.floor(window.innerHeight * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function stopConfetti() {
+    cancelAnimationFrame(rafId);
+    parts = [];
+    if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
+    cv.classList.remove('on');
   }
 
   function confettiBurst() {
