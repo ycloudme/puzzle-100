@@ -1023,6 +1023,7 @@
       el.classList.remove('hint');
       void el.offsetWidth;
       el.classList.add('hint');
+      applyRadius(el, cornerRadius(piece, piece.cells[i].r, piece.cells[i].c));
     }
 
     var pel = pieceEls[piece.id];
@@ -1042,6 +1043,7 @@
       var el = cells[k];
       if (!el || !el.classList.contains('hint')) continue;
       el.classList.remove('hint');
+      applyRadius(el, ['', '', '', '']);
       if (!el.classList.contains('filled') && !el.classList.contains('prev')) el.style.removeProperty('--h');
     }
     for (var id in pieceEls) if (pieceEls[id]) pieceEls[id].classList.remove('hinting');
