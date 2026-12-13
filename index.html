@@ -92,7 +92,7 @@
   .cell.prev{background:hsl(var(--h) 70% 55% / .34);box-shadow:inset 0 0 0 2px hsl(var(--h) 88% 74% / .55)}
   .cell.prev .guide{color:rgba(255,255,255,.55)}
   .cell.wrong{animation:shake .4s cubic-bezier(.36,.07,.19,.97)}
-  .cell.hint{animation:hintPulse 1.15s ease-out 2}
+  .cell.hint{background:hsl(var(--h) 72% 58% / .45);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9);animation:hintPulse 1.5s ease-in-out infinite alternate}
   .cell.hint .guide{color:#fff;text-shadow:0 0 10px rgba(255,255,255,.85)}
   .cell.pop .pnum{animation:pop .34s cubic-bezier(.2,1.6,.4,1)}
   .cell.snap{animation:snap .32s cubic-bezier(.2,1.5,.4,1)}
@@ -139,7 +139,7 @@
   .piece.pop{animation:popAway .22s ease forwards}
   .piece.used{display:none}
   .piece.shake{animation:shake .4s cubic-bezier(.36,.07,.19,.97)}
-  .piece.hinting{animation:hintGlow 1.1s ease-in-out 2}
+  .piece.hinting{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 12px hsl(var(--h) 95% 75% / .95)) drop-shadow(0 5px 8px rgba(0,0,0,.5));animation:hintGlow 1.1s ease-in-out infinite alternate}
 
   .ghost{
     position:fixed;left:0;top:0;z-index:90;pointer-events:none;
@@ -212,7 +212,7 @@
   @keyframes snap{0%{transform:scale(1.14)}60%{transform:scale(.97)}100%{transform:scale(1)}}
   @keyframes popAway{to{transform:scale(.2);opacity:0}}
   @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
-  @keyframes hintPulse{0%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.95),0 0 24px hsl(var(--h) 90% 70% / .7);background:hsl(var(--h) 72% 58% / .6);color:#fff}70%{background:hsl(var(--h) 72% 58% / .3)}100%{box-shadow:inset 0 0 0 0 rgba(255,255,255,0);background:rgba(255,255,255,.032)}}
+  @keyframes hintPulse{0%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.95),0 0 24px hsl(var(--h) 90% 70% / .55);background:hsl(var(--h) 72% 58% / .62)}100%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 0 10px hsl(var(--h) 90% 70% / .3);background:hsl(var(--h) 72% 58% / .32)}}
   @keyframes hintGlow{0%,100%{filter:drop-shadow(0 0 1px hsl(var(--h) 90% 82% / .85)) drop-shadow(0 5px 8px rgba(0,0,0,.5))}50%{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 12px hsl(var(--h) 95% 75% / .95)) drop-shadow(0 5px 8px rgba(0,0,0,.5))}}
   @keyframes fade{from{opacity:0}to{opacity:1}}
   @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
@@ -888,6 +888,7 @@
   }
 
   function commitPlacement(piece) {
+    clearHints();
     piece.placed = true;
     state.placedPieces++;
     if (state.selectedId === piece.id) state.selectedId = null;
@@ -1012,6 +1013,7 @@
     beginRun();
     state.hints++;
     cancelPreview();
+    clearHints();
     var piece = rest[Math.floor(rnd() * rest.length) % rest.length];
 
     for (i = 0; i < piece.cells.length; i++) {
@@ -1021,19 +1023,28 @@
       el.classList.remove('hint');
       void el.offsetWidth;
       el.classList.add('hint');
-      (function (t) { setTimeout(function () { t.classList.remove('hint'); }, 2400); })(el);
     }
 
     var pel = pieceEls[piece.id];
     if (pel) {
       pel.classList.add('hinting');
-      (function (t) { setTimeout(function () { t.classList.remove('hinting'); }, 2300); })(pel);
       if (pel.scrollIntoView) {
         try { pel.scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' }); } catch (e) { }
       }
     }
     playHint();
     toast('이 조각을 찾아보세요 · ' + piece.cells.map(function (x) { return x.n; }).join(', '));
+  }
+
+  /* 힌트 표시는 다음 동작까지 유지 */
+  function clearHints() {
+    for (var k = 0; k < N; k++) {
+      var el = cells[k];
+      if (!el || !el.classList.contains('hint')) continue;
+      el.classList.remove('hint');
+      if (!el.classList.contains('filled') && !el.classList.contains('prev')) el.style.removeProperty('--h');
+    }
+    for (var id in pieceEls) if (pieceEls[id]) pieceEls[id].classList.remove('hinting');
   }
 
   /* ---------- 드래그 & 탭 ---------- */
