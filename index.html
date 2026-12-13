@@ -523,7 +523,6 @@
   }
 
   function buildPieces(groups) {
-    var hues = shuffled(HUES.slice());
     var pieces = [], i, k, g;
     for (i = 0; i < groups.length; i++) {
       g = groups[i].slice().sort(function (a, b) {
@@ -548,10 +547,18 @@
         w: w,
         h: h,
         size: list.length,
-        hue: hues[i % hues.length],
+        hue: 200,
         anchor: list[0],          /* 좌상단(읽기 순서 첫 칸) = 탭 배치 기준 칸 */
         placed: false
       });
+    }
+    /* 보드에서 이웃한 조각끼리 색이 겹치지 않도록 위치 순서로 황금각 색상 배정 */
+    var byPos = pieces.slice().sort(function (a, b) {
+      return a.cells[0].r - b.cells[0].r || a.cells[0].c - b.cells[0].c;
+    });
+    var base = Math.floor(rnd() * 360);
+    for (k = 0; k < byPos.length; k++) {
+      byPos[k].hue = Math.round((base + k * 137.508) % 360);
     }
     return pieces;
   }
@@ -1040,11 +1047,22 @@
     return el && el.closest ? el.closest('.cell') : null;
   }
 
-  function grabFrom(target) {
-    var sp = target && target.closest ? target.closest('.pc') : null;
-    if (!sp) return null;
-    var pel = sp.closest('.piece');
+  function grabFrom(target, x, y) {
+    var pel = target && target.closest ? target.closest('.piece') : null;
     if (!pel) return null;
+    var sp = target && target.closest ? target.closest('.pc') : null;
+    if (!sp) {
+      /* 조각의 빈 모서리(바운딩 박스 여백)를 눌렀을 때: 포인터와 가장 가까운 칸을 잡는다 */
+      var best = null, bestD = Infinity, list = pel.querySelectorAll('.pc');
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i].getBoundingClientRect();
+        var dx = (r.left + r.width / 2) - (x || 0), dy = (r.top + r.height / 2) - (y || 0);
+        var d = dx * dx + dy * dy;
+        if (d < bestD) { bestD = d; best = list[i]; }
+      }
+      sp = best;
+    }
+    if (!sp) return null;
     return { el: pel, pid: Number(pel.dataset.pid), dr: Number(sp.dataset.dr), dc: Number(sp.dataset.dc), x0: 0, y0: 0, moved: false, active: false, kind: '' };
   }
 
@@ -1133,7 +1151,7 @@
   // --- touch ---
   trayEl.addEventListener('touchstart', function (e) {
     if (gesture) return;
-    var g = grabFrom(e.target);
+    var g = grabFrom(e.target, e.touches[0] ? e.touches[0].clientX : 0, e.touches[0] ? e.touches[0].clientY : 0);
     if (!g) return;
     if (e.touches.length > 1) { teardown(); return; }
     lastTouchAt = Date.now();
@@ -1178,7 +1196,7 @@
   trayEl.addEventListener('mousedown', function (e) {
     if (Date.now() - lastTouchAt < 700) return;
     if (e.button !== 0) return;
-    var g = grabFrom(e.target);
+    var g = grabFrom(e.target, e.clientX, e.clientY);
     if (!g) return;
     if (gesture || ghostEl) teardown();
     e.preventDefault();
@@ -1207,14 +1225,14 @@
 
   trayEl.addEventListener('click', function (e) {
     if (e.detail !== 0) return;                 /* 키보드 활성화만 */
-    var g = grabFrom(e.target);
+    var g = grabFrom(e.target, e.clientX, e.clientY);
     if (!g) return;
     selectPiece(g.pid);
   });
 
   trayEl.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
-    var g = grabFrom(e.target);
+    var g = grabFrom(e.target, 0, 0);
     if (!g) return;
     e.preventDefault();
     selectPiece(g.pid);
